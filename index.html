@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>대학청년부 명단</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#17251f;--sub:#5c6e66;--line:#d6dfda;--pine:#1f6b52;--on:#fff;--sun:#fff0bd;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101815;--card:#18231e;--ink:#e8f0ec;--sub:#9bafa5;--line:#2d3d35;--pine:#63c4a0;--on:#0c1a14;--sun:#4a3f16}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101815;--card:#18231e;--ink:#e8f0ec;--sub:#9bafa5;--line:#2d3d35;--pine:#63c4a0;--on:#0c1a14;--sun:#4a3f16}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:640px;margin:auto;padding:20px 16px}
+header{display:flex;justify-content:space-between;align-items:end;border-bottom:3px solid var(--pine);padding-bottom:8px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1.05rem;margin:24px 0 8px}
+#total{font-size:2rem;font-weight:800;color:var(--pine)}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
+button{cursor:pointer}
+.primary{background:var(--pine);color:var(--on);border-color:var(--pine);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row input{flex:1}
+.birthbox{display:flex;gap:4px;flex:1;min-width:11em}
+.cal{position:relative;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:8px 10px}
+.cal input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#members{background:var(--sun);border-radius:8px;padding:12px;font-size:1.2rem;font-weight:700}
+#count{background:var(--sun);border-radius:8px;padding:12px;font-size:1.2rem;font-weight:700}
+#checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5em,1fr));gap:8px}
+#checks label{display:flex;gap:8px;align-items:center;padding:12px 10px;background:var(--card);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+#checks label:has(:checked){border-color:var(--pine);box-shadow:inset 0 0 0 1px var(--pine);font-weight:700}
+#checks input{width:1.1em;height:1.1em;accent-color:var(--pine)}
+#birthdays{background:var(--sun);border-radius:8px;padding:12px;margin-top:8px}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+th,td{text-align:center;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{font-size:.85rem;color:var(--sub)}td:last-child{text-align:right;white-space:nowrap}
+#reg th:last-child,#reg td:last-child{text-align:center}
+#stat>table th:last-child,#stat>table td:last-child{text-align:center}
+td button{font-size:.85rem;padding:3px 8px;color:var(--sub);white-space:nowrap}
+td button.confirm{position:relative;color:transparent}
+td button:has(+ .confirm){transform:translateX(-2.4em)}
+td button.confirm::after{content:'삭제 확인';position:absolute;right:-1px;top:-1px;bottom:-1px;display:flex;align-items:center;padding:0 8px;background:var(--card);color:var(--ink);border:1px solid var(--pine);border-radius:6px}
+.note{font-size:.85rem;color:var(--sub)}
+#login{max-width:320px;margin:20vh auto;padding:0 16px;display:grid;gap:10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<form id="login" hidden>
+<h1>2027 대학청년부</h1>
+<input type="email" id="email" value="nb2027@gmail.com" autocomplete="username" hidden>
+<input type="password" id="pw" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password" required>
+<button class="primary">들어가기</button>
+<p class="note" id="loginMsg" role="status"></p>
+</form>
+<p id="loading">불러오는 중입니다.</p>
+<main hidden>
+<header><h1>2027 대학청년부</h1><div>총 <span id="total">0</span>명</div></header>
+<nav class="row" style="margin-top:12px">
+<button id="tabRoster" class="primary" aria-pressed="true">명단</button>
+<button id="tabAtt" aria-pressed="false">출석체크</button>
+<button id="tabStat" aria-pressed="false">출석현황</button>
+</nav>
+<p class="note" id="sync" role="status"></p>
+
+<section id="roster">
+<h2><label for="month">생일자</label> <select id="month"></select></h2>
+<div id="birthdays"></div>
+
+<h2 id="formTitle">새로운 사람 추가</h2>
+<div class="row">
+<input id="name" placeholder="이름" aria-label="이름" maxlength="20">
+<div class="birthbox">
+<input id="birth" inputmode="numeric" placeholder="연도. 월. 일." aria-label="생년월일 8자리 또는 연도 4자리" autocomplete="off">
+<span class="cal">📅<input id="pick" type="date" aria-label="달력에서 생년월일 선택"></span>
+</div>
+<button class="primary" id="add">명단에 추가</button>
+<button id="cancel" hidden>수정 취소</button>
+</div>
+<p class="note" id="msg" role="status">연도 4자리만 입력해도 됩니다. 모르면 비워 두세요.</p>
+
+<div class="row" style="justify-content:space-between;margin:20px 0 8px">
+<select id="sort" aria-label="정렬 방식">
+<option value="year">출생연도 - 가나다순</option>
+<option value="yearday">출생연도 - 생일순</option>
+<option value="name">가나다순</option>
+</select>
+<button id="dir">오름차순</button>
+</div>
+<table><thead><tr><th>이름</th><th>생년월일</th><th></th></tr></thead><tbody id="list"></tbody></table>
+</section>
+<section id="att" hidden>
+<h2>주일 선택</h2>
+<div class="row">
+<button id="prev">이전 주</button>
+<select id="wMonth" aria-label="월 선택"></select>
+<select id="week" aria-label="일 선택"></select>
+<button id="next">다음 주</button>
+</div>
+<p id="count" role="status"></p>
+<p class="note">이름을 누르면 출석, 다시 누르면 취소됩니다.</p>
+<div class="row" style="justify-content:space-between;margin-bottom:8px">
+<select id="attSort" aria-label="출석 명단 정렬 방식">
+<option value="year">출생연도 - 가나다순</option>
+<option value="yearday">출생연도 - 생일순</option>
+<option value="name">가나다순</option>
+</select>
+<button id="attDir">오름차순</button>
+</div>
+<div id="checks"></div>
+</section>
+<section id="stat" hidden>
+<p id="members" role="status"></p>
+<p class="note">2027년에 12회 이상 출석하면 재적 회원으로 셉니다.</p>
+<div class="row" style="justify-content:space-between;margin-bottom:8px">
+<select id="statSort" aria-label="출석현황 정렬 방식">
+<option value="year">출생연도 - 가나다순</option>
+<option value="yearday">출생연도 - 생일순</option>
+<option value="name">가나다순</option>
+<option value="count">출석 많은 순</option>
+</select>
+<button id="statDir">오름차순</button>
+</div>
+<table><thead><tr><th>이름</th><th>출석횟수</th><th>재적</th></tr></thead><tbody id="stats"></tbody></table>
+<div id="reg">
+<h2>재적 회원 명단</h2>
+<table><thead><tr><th>이름</th><th>생년월일</th><th>출석횟수</th></tr></thead><tbody id="regList"></tbody></table>
+</div>
+</section>
+<div class="row" style="margin-top:32px">
+<label id="importBox" class="note" hidden>기존 명단 가져오기 <input type="file" id="file" accept=".json"></label>
+<button id="logout">로그아웃</button>
+</div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey:"AIzaSyB_BQcYmN_6L4kD2kl0BTS2_S864z_0N6E",
+  authDomain:"attendance-2027-8406b.firebaseapp.com",
+  projectId:"attendance-2027-8406b",
+  storageBucket:"attendance-2027-8406b.firebasestorage.app",
+  messagingSenderId:"512477221862",
+  appId:"1:512477221862:web:35f43792a429f83723bc27"
+});
+const auth=firebase.auth(),db=firebase.firestore();
+let people=[];
+let desc=false,pending=null,editing=null;
+const $=id=>document.getElementById(id);
+const fail=()=>{$('sync').textContent='저장하거나 불러오지 못했습니다. 인터넷 연결과 Firebase 규칙을 확인해 주세요.'};
+const byName=(a,b)=>a.n.localeCompare(b.n,'ko');
+const md=p=>p.b.slice(5)||'99';
+function el(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function sortPeople(s,desc){
+  return [...people].sort((a,b)=>{
+    if(s==='name')return (desc?-1:1)*byName(a,b);
+    const x=a.b.slice(0,4),y=b.b.slice(0,4);
+    if(!x!==!y)return x?-1:1;
+    return (desc?-1:1)*(x.localeCompare(y)||(s==='yearday'?md(a).localeCompare(md(b)):0)||byName(a,b)||md(a).localeCompare(md(b)));
+  });
+}
+function render(){
+  const sorted=sortPeople($('sort').value,desc);
+  $('total').textContent=people.length;
+  $('dir').textContent=desc?'내림차순':'오름차순';
+  $('list').replaceChildren(...sorted.map(p=>{
+    const tr=document.createElement('tr'),td=document.createElement('td');
+    const btn=el('button','삭제');
+    if(pending===p.id){btn.className='confirm';btn.setAttribute('aria-label','삭제 확인')}
+    btn.onclick=()=>{if(pending===p.id){pending=null;db.collection('people').doc(p.id).delete().catch(fail);if(editing===p.id)setForm()}else pending=p.id;render()};
+    const ed=el('button','수정');
+    ed.onclick=()=>{pending=null;setForm(p);render();$('formTitle').scrollIntoView();$('name').focus({preventScroll:true})};
+    td.append(ed,' ',btn);
+    tr.append(el('td',p.n),el('td',p.b?p.b.replaceAll('-','.'):'미입력'),td);
+    return tr;
+  }));
+  const m=$('month').value;
+  const found=people.filter(p=>p.b&&+p.b.slice(5,7)==m).sort((a,b)=>md(a).localeCompare(md(b)));
+  renderAtt();
+  $('birthdays').textContent=found.length?found.map(p=>`${p.n} (${+p.b.slice(8)}일)`).join(', ')+` · ${found.length}명`:`${m}월 생일자가 없습니다.`;
+}
+for(let i=1;i<=12;i++)$('month').add(new Option(i+'월',i));
+$('month').value=new Date().getMonth()+1;
+$('month').onchange=$('sort').onchange=render;
+document.addEventListener('click',e=>{if(pending!==null&&!e.target.closest('td button')){pending=null;render()}});
+$('birth').oninput=e=>{
+  const d=e.target.value.replace(/\D/g,'').slice(0,8);
+  e.target.value=[d.slice(0,4),d.slice(4,6),d.slice(6)].filter(Boolean).join('. ');
+  $('pick').value=d.length===8?`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}`:'';
+};
+$('pick').onclick=()=>{try{$('pick').showPicker()}catch(e){}};
+$('pick').onchange=$('pick').oninput=()=>{$('birth').value=$('pick').value.replaceAll('-','. ')};
+function setForm(p){
+  editing=p?p.id:null;
+  $('name').value=p?p.n:'';
+  $('birth').value=p?p.b.replaceAll('-','. '):'';
+  $('pick').value=p&&p.b.length===10?p.b:'';
+  $('formTitle').textContent=p?'정보 수정':'새로운 사람 추가';
+  $('add').textContent=p?'수정 저장':'명단에 추가';
+  $('cancel').hidden=!p;
+  $('msg').textContent='연도 4자리만 입력해도 됩니다. 모르면 비워 두세요.';
+}
+$('cancel').onclick=()=>setForm();
+let att={};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const sundays=Array.from({length:52},(_,i)=>new Date(2027,0,3+i*7,12));
+for(let m=0;m<12;m++)$('wMonth').add(new Option(`${m+1}월`,m));
+const today=new Date();
+let wi=Math.max(0,sundays.findLastIndex(d=>d<=today)),attDesc=false,statDesc=false;
+function nameLabel(p){
+  const same=people.filter(q=>q.id!==p.id&&q.n===p.n);
+  if(!same.length||!p.b)return p.n;
+  const len=[4,7].find(l=>same.every(q=>q.b.slice(0,l)!==p.b.slice(0,l)))||10;
+  return `${p.n} (${p.b.slice(2,len).replaceAll('-','.')})`;
+}
+function renderStat(){
+  const days=sundays.map(d=>new Set(att[iso(d)]||[]));
+  const times=p=>days.filter(set=>set.has(p.id)).length;
+  const mode=$('statSort').value;
+  const rows=mode==='count'?sortPeople('name').sort((a,b)=>times(b)-times(a)):sortPeople(mode,statDesc);
+  $('statDir').hidden=mode==='count';
+  $('statDir').textContent=statDesc?'내림차순':'오름차순';
+  const regs=sortPeople('year').filter(p=>times(p)>=12);
+  $('regList').replaceChildren(...regs.map(p=>{
+    const tr=document.createElement('tr');
+    tr.append(el('td',p.n),el('td',p.b?p.b.replaceAll('-','.'):'미입력'),el('td',times(p)+'회'));
+    return tr;
+  }));
+  $('members').textContent=`재적 회원 ${regs.length}명`;
+  $('stats').replaceChildren(...rows.map(p=>{
+    const tr=document.createElement('tr'),n=times(p);
+    tr.append(el('td',nameLabel(p)),el('td',n+'회'),el('td',n>=12?'재적 회원':''));
+    return tr;
+  }));
+}
+function renderAtt(){
+  renderStat();
+  const k=iso(sundays[wi]),here=new Set(att[k]||[]);
+  const m=sundays[wi].getMonth();
+  $('wMonth').value=m;
+  $('week').replaceChildren(...sundays.flatMap((d,i)=>d.getMonth()===m?[new Option(`${d.getDate()}일`,i)]:[]));
+  $('week').value=wi;
+  $('prev').disabled=wi===0;
+  $('next').disabled=wi===sundays.length-1;
+  $('attDir').textContent=attDesc?'내림차순':'오름차순';
+  $('count').textContent=`출석 ${people.filter(p=>here.has(p.id)).length}명`;
+  $('checks').replaceChildren(...sortPeople($('attSort').value,attDesc).map(p=>{
+    const label=document.createElement('label'),box=document.createElement('input');
+    box.type='checkbox';box.checked=here.has(p.id);
+    box.onchange=()=>{
+      const F=firebase.firestore.FieldValue;
+      db.collection('attendance').doc(k).set({ids:box.checked?F.arrayUnion(p.id):F.arrayRemove(p.id)},{merge:true}).catch(fail);
+    };
+    label.append(box,nameLabel(p));
+    return label;
+  }));
+}
+const move=n=>{wi+=n;renderAtt()};
+$('wMonth').onchange=()=>{wi=sundays.findIndex(d=>d.getMonth()===+$('wMonth').value);renderAtt()};
+$('week').onchange=()=>{wi=+$('week').value;renderAtt()};
+$('attSort').onchange=renderAtt;
+$('attDir').onclick=()=>{attDesc=!attDesc;renderAtt()};
+$('prev').onclick=()=>move(-1);
+$('next').onclick=()=>move(1);
+function tab(name){
+  for(const [id,btn] of [['roster','tabRoster'],['att','tabAtt'],['stat','tabStat']]){
+    const on=id===name;
+    $(id).hidden=!on;$(btn).className=on?'primary':'';$(btn).setAttribute('aria-pressed',on);
+  }
+}
+$('tabRoster').onclick=()=>tab('roster');
+$('tabAtt').onclick=()=>tab('att');
+$('tabStat').onclick=()=>tab('stat');
+$('statSort').onchange=renderStat;
+$('statDir').onclick=()=>{statDesc=!statDesc;renderStat()};
+$('dir').onclick=()=>{desc=!desc;render()};
+$('add').onclick=()=>{
+  const n=$('name').value.trim(),d=$('birth').value.replace(/\D/g,'');
+  const b=d.length===8?`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6)}`:d;
+  const t=new Date(b);
+  if(d&&(![4,8].includes(d.length)||+d.slice(0,4)<1900||isNaN(t)||(d.length===8&&t.toISOString().slice(0,10)!==b)||t>new Date())){$('msg').textContent='생년월일 8자리(예: 20010315) 또는 연도 4자리(예: 2001)를 입력해 주세요.';return}
+  if(!n){$('msg').textContent='이름을 입력해 주세요.';return}
+  if(people.some(p=>p.id!==editing&&p.n===n&&p.b===b)){$('msg').textContent='같은 이름과 생년월일이 이미 있습니다.';return}
+  const col=db.collection('people');
+  (editing===null?col.add({n,b}):col.doc(editing).update({n,b})).catch(fail);
+  setForm();render();
+};
+let stops=[];
+$('login').onsubmit=e=>{
+  e.preventDefault();$('loginMsg').textContent='확인 중입니다.';
+  auth.signInWithEmailAndPassword($('email').value,$('pw').value)
+    .then(()=>{$('pw').value='';$('loginMsg').textContent=''})
+    .catch(()=>{$('loginMsg').textContent='들어갈 수 없습니다. 비밀번호와 인터넷 연결을 확인해 주세요.'});
+};
+$('logout').onclick=()=>auth.signOut();
+auth.onAuthStateChanged(user=>{
+  stops.forEach(f=>f());stops=[];people=[];att={};
+  $('loading').hidden=true;$('login').hidden=!!user;document.querySelector('main').hidden=!user;
+  render();
+  if(!user)return;
+  stops=[
+    db.collection('people').onSnapshot(q=>{
+      people=q.docs.map(d=>({id:d.id,...d.data()}));$('sync').textContent='';
+      $('importBox').hidden=people.length>0;render();
+    },fail),
+    db.collection('attendance').onSnapshot(q=>{att={};q.forEach(d=>att[d.id]=d.data().ids||[]);render()},fail)
+  ];
+});
+$('file').onchange=async e=>{
+  try{
+    const list=JSON.parse(await e.target.files[0].text()),batch=db.batch();
+    list.forEach((p,i)=>batch.set(db.collection('people').doc('import-'+i),{n:String(p.n),b:String(p.b)}));
+    await batch.commit();
+  }catch(err){$('sync').textContent='명단을 가져오지 못했습니다. 파일을 확인해 주세요.'}
+};
+</script>
+</body>
+</html>
